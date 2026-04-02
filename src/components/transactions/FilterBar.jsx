@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import CustomSelect from '../common/CustomSelect';
+import { DateRangePicker } from '../common/CalendarPicker';
 
 const allCategories = [
   'Food & Dining', 'Transport', 'Shopping', 'Bills & Utilities',
@@ -9,16 +10,38 @@ const allCategories = [
 
 export default function FilterBar() {
   const { filters, setFilters } = useApp();
+  const [dateError, setDateError] = useState('');
+  const today = new Date();
+  const todayString = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
   const update = (key, val) => setFilters(f => ({ ...f, [key]: val }));
+  const updateDateRange = ({ from, to }) => {
+    if (from && from > todayString) {
+      setDateError('From date cannot be in the future.');
+      return;
+    }
+    if (to && to > todayString) {
+      setDateError('To date cannot be in the future.');
+      return;
+    }
+    if (from && to && from > to) {
+      setDateError('From date cannot be greater than To date.');
+      return;
+    }
+    setDateError('');
+    setFilters(f => ({ ...f, dateFrom: from, dateTo: to }));
+  };
 
   const hasActiveFilters =
     filters.search || filters.category !== 'all' || filters.type !== 'all' ||
     filters.dateFrom || filters.dateTo;
 
-  const reset = () => setFilters(f => ({
-    ...f, search: '', category: 'all', type: 'all', dateFrom: '', dateTo: '',
-  }));
+  const reset = () => {
+    setDateError('');
+    setFilters(f => ({
+      ...f, search: '', category: 'all', type: 'all', dateFrom: '', dateTo: '',
+    }));
+  };
 
   return (
     <div className="card p-4 flex flex-col gap-4 shadow-sm">
@@ -72,32 +95,11 @@ export default function FilterBar() {
       {/* Row 2: Date range + Sort + Reset */}
       <div className="flex flex-wrap items-center gap-3 border-t pt-4" style={{ borderColor: 'var(--color-border)' }}>
         <div className="flex items-center gap-2">
-          <input
-            type="date"
-            className="input-base text-sm"
-            style={{ 
-              width: 'auto', 
-              boxShadow: '0 1px 2px color-mix(in srgb, var(--color-text) 8%, transparent)', 
-              border: '1px solid var(--color-border)',
-              paddingRight: '1rem'
-            }}
-            value={filters.dateFrom}
-            onChange={e => update('dateFrom', e.target.value)}
-            title="From date"
-          />
-          <span className="text-xs font-semibold text-muted uppercase tracking-wider">to</span>
-          <input
-            type="date"
-            className="input-base text-sm"
-            style={{ 
-              width: 'auto', 
-              boxShadow: '0 1px 2px color-mix(in srgb, var(--color-text) 8%, transparent)', 
-              border: '1px solid var(--color-border)',
-              paddingRight: '1rem'
-            }}
-            value={filters.dateTo}
-            onChange={e => update('dateTo', e.target.value)}
-            title="To date"
+          <DateRangePicker
+            from={filters.dateFrom}
+            to={filters.dateTo}
+            onChange={updateDateRange}
+            max={todayString}
           />
         </div>
 
@@ -132,6 +134,11 @@ export default function FilterBar() {
           </button>
         )}
       </div>
+      {dateError && (
+        <p className="text-xs font-medium" style={{ color: 'var(--color-danger)' }}>
+          {dateError}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,12 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
-import { CATEGORIES } from '../../data/mockData';
 import CustomSelect from '../common/CustomSelect';
+import { DatePicker } from '../common/CalendarPicker';
 
 const BLANK = { date: '', amount: '', category: '', type: 'expense', description: '' };
+const getTodayString = () => {
+  const d = new Date();
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+};
 
 export default function TransactionModal() {
-  const { addTransaction, updateTransaction, selectedTransaction, closeModal } = useApp();
+  const {
+    addTransaction,
+    updateTransaction,
+    selectedTransaction,
+    closeModal,
+    EXPENSE_CATEGORIES,
+    INCOME_CATEGORIES
+  } = useApp();
   const isEdit = !!selectedTransaction;
 
   const [form, setForm] = useState(isEdit ? {
@@ -15,15 +29,40 @@ export default function TransactionModal() {
   } : BLANK);
 
   const [errors, setErrors] = useState({});
+  const todayString = getTodayString();
+
+  const typeCategories = useMemo(
+    () => (form.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES),
+    [form.type, EXPENSE_CATEGORIES, INCOME_CATEGORIES]
+  );
+
+  const categoryOptions = useMemo(() => {
+    const base = typeCategories.map(c => ({ value: c, label: c }));
+    if (form.category && !typeCategories.includes(form.category)) {
+      return [{ value: form.category, label: form.category }, ...base];
+    }
+    return base;
+  }, [typeCategories, form.category]);
 
   const set = (key, val) => {
     setForm(f => ({ ...f, [key]: val }));
     setErrors(e => ({ ...e, [key]: '' }));
   };
 
+  const handleTypeChange = (nextType) => {
+    const nextCategories = nextType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+    setForm(f => ({
+      ...f,
+      type: nextType,
+      category: nextCategories.includes(f.category) ? f.category : ''
+    }));
+    setErrors(e => ({ ...e, type: '', category: '' }));
+  };
+
   const validate = () => {
     const e = {};
     if (!form.date)                      e.date     = 'Date is required';
+    else if (form.date > todayString)    e.date     = 'Future dates are not allowed';
     if (!form.amount || isNaN(Number(form.amount)) || Number(form.amount) <= 0)
                                          e.amount   = 'Enter a valid positive amount';
     if (!form.category)                  e.category = 'Category is required';
@@ -97,7 +136,7 @@ export default function TransactionModal() {
                     key={t}
                     type="button"
                     className={`type-btn flex items-center justify-center gap-1.5 ${form.type === t ? 'active-' + t : ''}`}
-                    onClick={() => set('type', t)}
+                    onClick={() => handleTypeChange(t)}
                     id={`type-btn-${t}`}
                   >
                     {t === 'income' ? (
@@ -114,12 +153,13 @@ export default function TransactionModal() {
               {/* Date */}
               <div className="form-group">
                 <label className="label" htmlFor="txn-date">Date</label>
-                <input
-                  id="txn-date"
-                  className={`input ${errors.date ? 'input-error' : ''}`}
-                  type="date"
+                <DatePicker
                   value={form.date}
-                  onChange={e => set('date', e.target.value)}
+                  onChange={(nextDate) => set('date', nextDate)}
+                  max={todayString}
+                  placeholder="Select transaction date"
+                  error={!!errors.date}
+                  portalToBody
                 />
                 {errors.date && <p className="field-error">{errors.date}</p>}
               </div>
@@ -147,7 +187,7 @@ export default function TransactionModal() {
               <CustomSelect
                 value={form.category}
                 onChange={e => set('category', e.target.value)}
-                options={CATEGORIES.map(c => ({ value: c, label: c }))}
+                options={categoryOptions}
                 placeholder="Select a category…"
                 error={!!errors.category}
                 portalToBody

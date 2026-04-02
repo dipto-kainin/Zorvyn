@@ -1,22 +1,34 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
-import { format, subMonths, startOfMonth, endOfMonth } from 'date-fns';
+import { format, parseISO, subMonths, startOfMonth, endOfMonth } from 'date-fns';
+import CustomSelect from '../common/CustomSelect';
 
-function StatCard({ label, value, sub, color, icon, delay }) {
+function StatCard({ label, value, sub, color, icon, delay, selector, onSelectorChange, selectorOptions }) {
   return (
     <div
       className={`card p-5 flex flex-col gap-3 animate-fade-up stagger-${delay}`}
       style={{ borderLeft: `3px solid ${color}` }}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium uppercase tracking-wide text-muted">{label}</span>
         <div
-          className="w-9 h-9 rounded-xl flex items-center justify-center text-base"
+          className="w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0"
           style={{ background: `${color}22`, color }}
         >
           {icon}
         </div>
       </div>
+
+      <div className="w-full">
+        <CustomSelect
+          value={selector}
+          onChange={(e) => onSelectorChange(e.target.value)}
+          options={selectorOptions}
+          fullWidth
+          portalToBody
+        />
+      </div>
+
       <div>
         <div className="text-2xl font-bold" style={{ color: 'var(--color-text)', letterSpacing: '-0.5px' }}>
           {value}
@@ -29,47 +41,86 @@ function StatCard({ label, value, sub, color, icon, delay }) {
 
 export default function SummaryCards() {
   const { transactions } = useApp();
+  const [balancePeriod, setBalancePeriod] = useState('all');
+  const [incomePeriod, setIncomePeriod] = useState('all');
+  const [expensePeriod, setExpensePeriod] = useState('all');
+  const [savingsPeriod, setSavingsPeriod] = useState('all');
 
-  const stats = useMemo(() => {
-    const now = new Date(2026, 2, 31);
-    const thisMonthStart = startOfMonth(now);
-    const lastMonthStart = startOfMonth(subMonths(now, 1));
-    const lastMonthEnd   = endOfMonth(subMonths(now, 1));
+  const monthOptions = useMemo(() => {
+    const uniqueMonths = [
+      ...new Set(
+        transactions
+          .map((t) => t.date)
+          .filter(Boolean)
+          .map((d) => d.slice(0, 7)),
+      ),
+    ].sort((a, b) => b.localeCompare(a));
 
-    const thisMonth = transactions.filter(t => new Date(t.date) >= thisMonthStart);
-    const lastMonth = transactions.filter(t => {
-      const d = new Date(t.date);
-      return d >= lastMonthStart && d <= lastMonthEnd;
-    });
-
-    const income     = thisMonth.reduce((s, t) => t.type === 'income'  ? s + t.amount : s, 0);
-    const expenses   = thisMonth.reduce((s, t) => t.type === 'expense' ? s + t.amount : s, 0);
-    const lastIncome = lastMonth.reduce((s, t) => t.type === 'income'  ? s + t.amount : s, 0);
-    const lastExp    = lastMonth.reduce((s, t) => t.type === 'expense' ? s + t.amount : s, 0);
-
-    const totalIn  = transactions.reduce((s, t) => t.type === 'income'  ? s + t.amount : s, 0);
-    const totalOut = transactions.reduce((s, t) => t.type === 'expense' ? s + t.amount : s, 0);
-    const balance  = totalIn - totalOut;
-
-    const savingsRate   = income > 0 ? Math.round(((income - expenses) / income) * 100) : 0;
-    const incomeChange  = lastIncome > 0 ? Math.round(((income - lastIncome) / lastIncome) * 100) : 0;
-    const expenseChange = lastExp    > 0 ? Math.round(((expenses - lastExp)  / lastExp)   * 100) : 0;
-
-    return {
-      balance, income, expenses, savingsRate,
-      incomeChange, expenseChange,
-      monthLabel: format(now, 'MMMM'),
-    };
+    return [
+      { value: 'all', label: 'All' },
+      ...uniqueMonths.map((key) => ({
+        value: key,
+        label: format(parseISO(`${key}-01`), 'MMM yyyy'),
+      })),
+    ];
   }, [transactions]);
 
-  const fmt = n => `₹${n.toLocaleString('en-IN')}`;
+  const computeStatsForPeriod = (period) => {
+    let selectedTransactions = transactions;
+    let comparisonTransactions = [];
+
+    if (period !== 'all') {
+      const selectedMonthStart = startOfMonth(parseISO(`${period}-01`));
+      const selectedMonthEnd = endOfMonth(selectedMonthStart);
+      const previousMonthStart = startOfMonth(subMonths(selectedMonthStart, 1));
+      const previousMonthEnd = endOfMonth(previousMonthStart);
+
+      selectedTransactions = transactions.filter((t) => {
+        const d = new Date(t.date);
+        return d >= selectedMonthStart && d <= selectedMonthEnd;
+      });
+
+      comparisonTransactions = transactions.filter((t) => {
+        const d = new Date(t.date);
+        return d >= previousMonthStart && d <= previousMonthEnd;
+      });
+    }
+
+    const income = selectedTransactions.reduce((s, t) => (t.type === 'income' ? s + t.amount : s), 0);
+    const expenses = selectedTransactions.reduce((s, t) => (t.type === 'expense' ? s + t.amount : s), 0);
+    const balance = income - expenses;
+
+    const prevIncome = comparisonTransactions.reduce((s, t) => (t.type === 'income' ? s + t.amount : s), 0);
+    const prevExpenses = comparisonTransactions.reduce((s, t) => (t.type === 'expense' ? s + t.amount : s), 0);
+
+    const savingsRate = income > 0 ? Math.round(((income - expenses) / income) * 100) : 0;
+    const incomeChange = prevIncome > 0 ? Math.round(((income - prevIncome) / prevIncome) * 100) : 0;
+    const expenseChange = prevExpenses > 0 ? Math.round(((expenses - prevExpenses) / prevExpenses) * 100) : 0;
+
+    return {
+      balance,
+      income,
+      expenses,
+      savingsRate,
+      incomeChange,
+      expenseChange,
+      isAll: period === 'all',
+    };
+  };
+
+  const balanceStats = useMemo(() => computeStatsForPeriod(balancePeriod), [transactions, balancePeriod]);
+  const incomeStats = useMemo(() => computeStatsForPeriod(incomePeriod), [transactions, incomePeriod]);
+  const expenseStats = useMemo(() => computeStatsForPeriod(expensePeriod), [transactions, expensePeriod]);
+  const savingsStats = useMemo(() => computeStatsForPeriod(savingsPeriod), [transactions, savingsPeriod]);
+
+  const fmt = (n) => `₹${n.toLocaleString('en-IN')}`;
 
   const pct = (n, lowerIsBetter = false) => {
     const positive = lowerIsBetter ? n < 0 : n > 0;
     const color = n === 0
       ? 'var(--color-text-muted)'
       : positive ? 'var(--color-success)' : 'var(--color-danger)';
-    
+
     let Icon;
     if (n > 0) Icon = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline mb-0.5"><polyline points="18 15 12 9 6 15"></polyline></svg>;
     else if (n < 0) Icon = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className="inline mb-0.5"><polyline points="6 9 12 15 18 9"></polyline></svg>;
@@ -91,16 +142,49 @@ export default function SummaryCards() {
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-      <StatCard label="Total Balance"          value={fmt(stats.balance)}          sub="All-time net"              color="var(--color-primary)" icon={Icons.balance} delay={1} />
-      <StatCard label={`${stats.monthLabel} Income`}   value={fmt(stats.income)}    sub={pct(stats.incomeChange)}           color="var(--color-success)" icon={Icons.income} delay={2} />
-      <StatCard label={`${stats.monthLabel} Expenses`} value={fmt(stats.expenses)}  sub={pct(stats.expenseChange, true)}    color="var(--color-danger)"  icon={Icons.expense} delay={3} />
       <StatCard
-        label="Savings Rate"
-        value={`${Math.max(0, stats.savingsRate)}%`}
-        sub={<SavingsHealth rate={stats.savingsRate} />}
+        label="Total Balance"
+        value={fmt(balanceStats.balance)}
+        sub={balanceStats.isAll ? 'All-time net' : 'Net for selected month'}
+        color="var(--color-primary)"
+        icon={Icons.balance}
+        delay={1}
+        selector={balancePeriod}
+        onSelectorChange={setBalancePeriod}
+        selectorOptions={monthOptions}
+      />
+      <StatCard
+        label="Income"
+        value={fmt(incomeStats.income)}
+        sub={incomeStats.isAll ? 'Total income' : pct(incomeStats.incomeChange)}
+        color="var(--color-success)"
+        icon={Icons.income}
+        delay={2}
+        selector={incomePeriod}
+        onSelectorChange={setIncomePeriod}
+        selectorOptions={monthOptions}
+      />
+      <StatCard
+        label="Expense"
+        value={fmt(expenseStats.expenses)}
+        sub={expenseStats.isAll ? 'Total expense' : pct(expenseStats.expenseChange, true)}
+        color="var(--color-danger)"
+        icon={Icons.expense}
+        delay={3}
+        selector={expensePeriod}
+        onSelectorChange={setExpensePeriod}
+        selectorOptions={monthOptions}
+      />
+      <StatCard
+        label="Savings Percent"
+        value={`${Math.max(0, savingsStats.savingsRate)}%`}
+        sub={<SavingsHealth rate={savingsStats.savingsRate} />}
         color="var(--color-warning)"
         icon={Icons.savings}
         delay={4}
+        selector={savingsPeriod}
+        onSelectorChange={setSavingsPeriod}
+        selectorOptions={monthOptions}
       />
     </div>
   );

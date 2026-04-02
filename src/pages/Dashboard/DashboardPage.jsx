@@ -1,13 +1,13 @@
-import SummaryCards from '../components/dashboard/SummaryCards';
-import RevenueBarChart from '../components/echarts/RevenueBarChart';
-import OrderDonutChart from '../components/echarts/OrderDonutChart';
-import HealthCircles from '../components/echarts/HealthCircles';
-import TopTransactions from '../components/echarts/TopTransactions';
-import TrendLineChart from '../components/echarts/TrendLineChart';
+import SummaryCards from '../../components/dashboard/SummaryCards';
+import RevenueBarChart from '../../components/echarts/RevenueBarChart';
+import OrderDonutChart from '../../components/echarts/OrderDonutChart';
+import HealthCircles from '../../components/echarts/HealthCircles';
+import TopTransactions from '../../components/echarts/TopTransactions';
+import TrendLineChart from '../../components/echarts/TrendLineChart';
 
 export default function DashboardPage() {
   return (
-    <div className="flex flex-col gap-6 w-full max-w-[1400px] mx-auto">
+    <div className="flex flex-col gap-6 w-full">
       {/* 1. Summary Cards (Top Metrics) */}
       <SummaryCards />
 

@@ -1,12 +1,35 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import ReactECharts from 'echarts-for-react';
 import { useApp } from '../../context/AppContext';
 import { exportRowsToCSV } from '../../utils/excelParser';
 import { CATEGORY_COLORS } from '../../data/mockData';
 import { getCssVar } from '../../utils/themeColors';
+import ChartInfoHint from '../common/ChartInfoHint';
+import CustomSelect from '../common/CustomSelect';
+import { format, parseISO } from 'date-fns';
 
 export default function OrderDonutChart() {
   const { transactions } = useApp();
+  const [selectedPeriod, setSelectedPeriod] = useState('all');
+
+  const monthOptions = useMemo(() => {
+    const uniqueMonths = [
+      ...new Set(
+        transactions
+          .map((t) => t.date)
+          .filter(Boolean)
+          .map((d) => d.slice(0, 7)),
+      ),
+    ].sort((a, b) => b.localeCompare(a));
+
+    return [
+      { value: 'all', label: 'All' },
+      ...uniqueMonths.map((key) => ({
+        value: key,
+        label: format(parseISO(`${key}-01`), 'MMM yyyy'),
+      })),
+    ];
+  }, [transactions]);
 
   const resolveColor = (color) => {
     if (!color) return '';
@@ -17,7 +40,11 @@ export default function OrderDonutChart() {
   };
 
   const data = useMemo(() => {
-    const expenses = transactions.filter((t) => t.type === 'expense');
+    const expenses = transactions.filter((t) => {
+      if (t.type !== 'expense') return false;
+      if (selectedPeriod === 'all') return true;
+      return t.date?.startsWith(selectedPeriod);
+    });
     const byCategory = {};
     let total = 0;
 
@@ -34,7 +61,7 @@ export default function OrderDonutChart() {
       }))
       .filter((item) => item.value > 0)
       .sort((a, b) => b.value - a.value);
-  }, [transactions]);
+  }, [transactions, selectedPeriod]);
 
   const fallbackColors = [
     getCssVar('--color-primary'),
@@ -87,23 +114,41 @@ export default function OrderDonutChart() {
 
   return (
     <div className="card shadow-sm p-6 w-full h-full flex flex-col animate-fade-up stagger-3">
-      <div className="flex justify-between items-start mb-4">
-        <div>
+      <div className="flex flex-col gap-3 mb-4">
+        <div className="flex items-center gap-2">
           <h2 className="text-base font-bold" style={{ color: 'var(--color-text)' }}>
             Spending Breakdown
           </h2>
+          <ChartInfoHint
+            title="About Spending Breakdown"
+            lines={[
+              'Shows how total expense amount is distributed across categories.',
+              'Each slice percent is category expense divided by total expenses.',
+            ]}
+          />
         </div>
-        <button
-          className="btn-ghost"
-          style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem' }}
-          onClick={handleViewReport}
-        >
-          View Report
-        </button>
+        <div className="flex items-stretch gap-2">
+          <div className="flex items-center gap-2">
+            <CustomSelect
+              minWidth={150}
+              value={selectedPeriod}
+              onChange={(e) => setSelectedPeriod(e.target.value)}
+              options={monthOptions}
+              portalToBody
+            />
+          </div>
+          <button
+            className="btn-ghost shrink-0 whitespace-nowrap justify-center h-[42px]"
+            style={{ fontSize: '0.75rem', padding: '0.4rem 0.8rem' }}
+            onClick={handleViewReport}
+          >
+            Download Report
+          </button>
+        </div>
       </div>
 
       <div className="flex-1 flex flex-col justify-center overflow-visible">
-        <div style={{ height: '220px', minWidth: '300px', width: '100%', position: 'relative' }}>
+        <div style={{ height: '220px', width: '100%', position: 'relative' }}>
           <ReactECharts option={option} style={{ height: '100%', width: '100%' }} />
         </div>
 

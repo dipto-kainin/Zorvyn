@@ -3,6 +3,15 @@ import { mockTransactions, CATEGORIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES } f
 
 const AppContext = createContext(null);
 const STORAGE_KEY = 'finflow_state_v2';
+const DEFAULT_FILTERS = {
+  search: '',
+  category: 'all',
+  type: 'all',
+  dateFrom: '',
+  dateTo: '',
+  sortBy: 'date',
+  sortDir: 'desc',
+};
 
 function loadState() {
   try {
@@ -13,10 +22,11 @@ function loadState() {
         transactions: p.transactions || mockTransactions,
         role: p.role || 'viewer',
         theme: p.theme || 'light',
+        budgets: p.budgets || {},
       };
     }
   } catch (_) {}
-  return { transactions: mockTransactions, role: 'viewer', theme: 'light' };
+  return { transactions: mockTransactions, role: 'viewer', theme: 'light', budgets: {} };
 }
 
 export function AppProvider({ children }) {
@@ -25,24 +35,38 @@ export function AppProvider({ children }) {
   const [transactions, setTransactions] = useState(initial.transactions);
   const [role, setRole] = useState(initial.role);
   const [theme, setTheme] = useState(initial.theme);
+  const [budgets, setBudgets] = useState(initial.budgets);
   const [activePage, setActivePage] = useState('dashboard');
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const [filters, setFilters] = useState({
-    search: '',
-    category: 'all',
-    type: 'all',
-    dateFrom: '',
-    dateTo: '',
-    sortBy: 'date',
-    sortDir: 'desc',
-  });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   // Persist
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions, role, theme }));
-  }, [transactions, role, theme]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ transactions, role, theme, budgets }));
+  }, [transactions, role, theme, budgets]);
+
+  const updateBudget = useCallback((month, category, amount) => {
+    setBudgets(prev => ({
+      ...prev,
+      [month]: {
+        ...(prev[month] || {}),
+        [category]: amount,
+      }
+    }));
+  }, []);
+
+  const deleteBudget = useCallback((month, category) => {
+    setBudgets(prev => {
+      const updated = { ...(prev[month] || {}) };
+      delete updated[category];
+      return {
+        ...prev,
+        [month]: updated
+      };
+    });
+  }, []);
 
   // Theme on body
   useEffect(() => {
@@ -68,6 +92,22 @@ export function AppProvider({ children }) {
   const openEditModal = useCallback((tx) => { setSelectedTransaction(tx); setIsModalOpen(true); }, []);
   const closeModal = useCallback(() => { setIsModalOpen(false); setSelectedTransaction(null); }, []);
   const resetTransactions = useCallback(() => setTransactions(mockTransactions), []);
+  const resetAllLocalData = useCallback(() => {
+    if (role !== 'admin') return;
+
+    try {
+      localStorage.clear();
+    } catch (_) {}
+
+    setTransactions(mockTransactions);
+    setRole('viewer');
+    setTheme('light');
+    setBudgets({});
+    setActivePage('dashboard');
+    setSelectedTransaction(null);
+    setIsModalOpen(false);
+    setFilters(DEFAULT_FILTERS);
+  }, [role]);
 
   // Filtered + sorted transactions
   const filteredTransactions = transactions.filter(tx => {
@@ -102,8 +142,9 @@ export function AppProvider({ children }) {
       activePage, setActivePage,
       selectedTransaction, isModalOpen,
       addTransaction, updateTransaction, deleteTransaction,
+      budgets, updateBudget, deleteBudget,
       openAddModal, openEditModal, closeModal,
-      resetTransactions,
+      resetTransactions, resetAllLocalData,
       totalBalance, totalIncome, totalExpenses,
       CATEGORIES, EXPENSE_CATEGORIES, INCOME_CATEGORIES,
     }}>

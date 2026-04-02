@@ -1,24 +1,81 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { CATEGORY_ICONS } from '../../data/mockData';
+import ChartInfoHint from '../common/ChartInfoHint';
+import CustomSelect from '../common/CustomSelect';
+import { format, parseISO } from 'date-fns';
 
 export default function TopTransactions({ type = 'expense', limit = 4 }) {
   const { transactions } = useApp();
   const isIncome = type === 'income';
+  const [selectedPeriod, setSelectedPeriod] = useState('all');
 
-  const topTransactions = [...transactions]
-    .filter(t => t.type === type)
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, limit);
+  const monthOptions = useMemo(() => {
+    const uniqueMonths = [
+      ...new Set(
+        transactions
+          .map((t) => t.date)
+          .filter(Boolean)
+          .map((d) => d.slice(0, 7)),
+      ),
+    ].sort((a, b) => b.localeCompare(a));
+
+    return [
+      { value: 'all', label: 'All' },
+      ...uniqueMonths.map((key) => ({
+        value: key,
+        label: format(parseISO(`${key}-01`), 'MMM yyyy'),
+      })),
+    ];
+  }, [transactions]);
+
+  const scopedTransactions = useMemo(() => {
+    return transactions.filter((t) => {
+      if (t.type !== type) return false;
+      if (selectedPeriod === 'all') return true;
+      return t.date?.startsWith(selectedPeriod);
+    });
+  }, [transactions, type, selectedPeriod]);
+
+  const topTransactions = useMemo(() => {
+    return [...scopedTransactions].sort((a, b) => b.amount - a.amount).slice(0, limit);
+  }, [scopedTransactions, limit]);
 
   return (
-    <div className="card shadow-sm p-6 w-full h-full flex flex-col justify-between animate-fade-up stagger-5" style={{ minHeight: '340px' }}>
+    <div
+      className="card shadow-sm p-6 w-full h-full flex flex-col justify-between animate-fade-up stagger-5"
+      style={{ minHeight: '340px' }}
+    >
       <div>
-        <h2 className="text-base font-bold" style={{ color: 'var(--color-text)' }}>
-          {isIncome ? 'Top Income' : 'Top Expenses'}
-        </h2>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-bold" style={{ color: 'var(--color-text)' }}>
+              {isIncome ? 'Top Income' : 'Top Expenses'}
+            </h2>
+            <ChartInfoHint
+              title={`About ${isIncome ? 'Top Income' : 'Top Expenses'}`}
+              lines={[
+                `Lists highest ${isIncome ? 'income' : 'expense'} transactions by amount.`,
+                'Helps identify major contributors to inflow/outflow at a glance.',
+              ]}
+            />
+          </div>
+          <CustomSelect
+            minWidth={150}
+            value={selectedPeriod}
+            onChange={(e) => setSelectedPeriod(e.target.value)}
+            options={monthOptions}
+            portalToBody
+          />
+        </div>
         <p className="text-xs mt-1 mb-6" style={{ color: 'var(--color-text-faint)' }}>
-          {isIncome ? 'Highest earning transactions all time' : 'Highest spending transactions all time'}
+          {selectedPeriod === 'all'
+            ? isIncome
+              ? 'Highest earning transactions across all data'
+              : 'Highest spending transactions across all data'
+            : isIncome
+              ? 'Highest earning transactions for selected month'
+              : 'Highest spending transactions for selected month'}
         </p>
       </div>
 
@@ -29,16 +86,23 @@ export default function TopTransactions({ type = 'expense', limit = 4 }) {
           </p>
         )}
         {topTransactions.map((tx, i) => (
-          <div key={tx.id} className="flex items-center justify-between pb-3 border-b" style={{ borderColor: 'var(--color-surface-2)' }}>
+          <div
+            key={tx.id}
+            className="flex items-center justify-between pb-3 border-b"
+            style={{ borderColor: 'var(--color-surface-2)' }}
+          >
             <div className="flex items-center gap-3">
-              <div 
+              <div
                 className="w-10 h-10 rounded-full flex items-center justify-center text-lg shadow-sm"
                 style={{ background: 'var(--color-surface-2)' }}
               >
                 <CategoryIcon iconKey={CATEGORY_ICONS[tx.category]} />
               </div>
               <div className="flex flex-col">
-                <span className="text-sm font-semibold truncate max-w-[140px]" style={{ color: 'var(--color-text)' }}>
+                <span
+                  className="text-sm font-semibold truncate max-w-[140px]"
+                  style={{ color: 'var(--color-text)' }}
+                >
                   {tx.description}
                 </span>
                 <span className="text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
@@ -46,7 +110,10 @@ export default function TopTransactions({ type = 'expense', limit = 4 }) {
                 </span>
               </div>
             </div>
-            <div className="font-bold text-sm" style={{ color: isIncome ? 'var(--color-success)' : 'var(--color-danger)' }}>
+            <div
+              className="font-bold text-sm"
+              style={{ color: isIncome ? 'var(--color-success)' : 'var(--color-danger)' }}
+            >
               {isIncome ? '+' : '-'}₹{tx.amount.toLocaleString('en-IN')}
             </div>
           </div>

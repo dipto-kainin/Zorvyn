@@ -1,7 +1,17 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 
-export default function CustomSelect({ value, onChange, options, minWidth, placeholder, error, fullWidth, portalToBody = false }) {
+export default function CustomSelect({
+  value,
+  onChange,
+  options,
+  minWidth,
+  placeholder,
+  error,
+  fullWidth,
+  disabled = false,
+  portalToBody = false
+}) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const triggerRef = useRef(null);
@@ -95,19 +105,23 @@ export default function CustomSelect({ value, onChange, options, minWidth, place
         className={`input-base custom-select-trigger w-full flex items-center justify-between ${error ? 'input-error' : ''} ${open ? 'is-open' : ''}`}
         style={{
           paddingRight: '1rem',
-          cursor: 'pointer',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          opacity: disabled ? 0.7 : 1,
           fontWeight: 500,
           border: `1px solid ${error ? 'var(--color-danger)' : open ? 'var(--color-primary)' : 'var(--color-border)'}`,
           borderRadius: '10px',
           textAlign: 'left'
         }}
-        onClick={() => setOpen(!open)}
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) setOpen(!open);
+        }}
       >
         <span className="truncate">{selectedOpt?.label || placeholder}</span>
         <svg 
           width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
           className="shrink-0 transition-transform duration-200"
-          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0)', color: 'var(--color-text-muted)', marginLeft: '8px' }}
+          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0)', color: 'var(--color-text-muted)', marginLeft: '8px', opacity: disabled ? 0.5 : 1 }}
         >
           <polyline points="6 9 12 15 18 9"></polyline>
         </svg>

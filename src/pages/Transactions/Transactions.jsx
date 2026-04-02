@@ -1,18 +1,18 @@
 import React, { useState } from 'react';
-import { useApp } from '../context/AppContext';
-import TransactionFilters from '../components/transactions/TransactionFilters';
-import TransactionTable from '../components/transactions/TransactionTable';
-import TransactionModal from '../components/transactions/TransactionModal';
-import { exportToCSV, exportToJSON } from '../utils/excelParser';
+import { useApp } from '../../context/AppContext';
+import TransactionFilters from '../../components/transactions/TransactionFilters';
+import TransactionTable from '../../components/transactions/TransactionTable';
+import TransactionModal from '../../components/transactions/TransactionModal';
+import { exportToCSV, exportToJSON } from '../../utils/excelParser';
 
 export default function Transactions() {
   const { state, filteredTransactions } = useApp();
   const isAdmin = state.role === 'admin';
   const [modal, setModal] = useState(null); // null | 'add' | transaction object (edit)
 
-  const handleEdit   = (txn) => setModal(txn);
-  const handleAdd    = () => setModal('add');
-  const handleClose  = () => setModal(null);
+  const handleEdit = (txn) => setModal(txn);
+  const handleAdd = () => setModal('add');
+  const handleClose = () => setModal(null);
 
   return (
     <div className="page-content">

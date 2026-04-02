@@ -20,6 +20,10 @@
   --color-danger: #f43f5e;
   --color-danger-muted: rgba(244, 63, 94, 0.15);
 
+  --budget-safe: #22c55e;
+  --budget-warn: #f59e0b;
+  --budget-over: #ef4444;
+
   --color-warning: #f59e0b;
   --color-warning-muted: rgba(245, 158, 11, 0.15);
 
@@ -510,33 +514,6 @@
   }
   .text-faint {
     color: var(--color-text-faint);
-  }
-
-  .sidebar-nav-item {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    padding: 0.75rem 1rem;
-    border-radius: 12px;
-    font-size: 0.875rem;
-    font-weight: 600;
-    color: var(--color-text-muted);
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-decoration: none;
-    border: none;
-    background: none;
-    width: 100%;
-    text-align: left;
-  }
-
-  .sidebar-nav-item:hover {
-    color: var(--color-primary);
-  }
-
-  .sidebar-nav-item.active {
-    background-color: var(--color-primary-muted);
-    color: var(--color-primary);
   }
 
   @keyframes fadeUp {
