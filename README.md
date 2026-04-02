@@ -25,34 +25,22 @@ src/
 ├── context/
 │   └── AppContext.jsx       # Global state (useReducer + localStorage)
 ├── data/
-│   └── mockData.js          # 80+ mock transactions (Oct 2025 – Mar 2026)
+│   └── mockData.js          # 80+ mock transactions
 ├── utils/
 │   ├── formatters.js        # Currency / date / aggregation helpers
-│   └── excelParser.js       # SheetJS-based Excel/CSV parser + CSV/JSON export
+│   ├── excelParser.js       # SheetJS-based Excel/CSV parser + CSV/JSON export
+│   └── themeColors.js       # Theme definitions
 ├── components/
-│   ├── layout/
-│   │   ├── Sidebar.jsx      # Collapsible navigation + role switcher + theme toggle
-│   │   └── Topbar.jsx       # Page header + Excel import button
-│   ├── common/
-│   │   ├── ExcelUpload.jsx  # Drag-and-drop Excel upload modal
-│   │   └── EmptyState.jsx   # Reusable empty state
-│   ├── dashboard/
-│   │   ├── SummaryCard.jsx  # Animated stat card
-│   │   ├── BalanceTrendChart.jsx  # Area chart (balance over time)
-│   │   ├── SpendingPieChart.jsx   # Donut chart (spend by category)
-│   │   └── MonthlyBarChart.jsx    # Bar chart (income vs expense)
-│   ├── transactions/
-│   │   ├── TransactionFilters.jsx # Search + filter + sort controls
-│   │   ├── TransactionTable.jsx   # Paginated, sortable table
-│   │   ├── TransactionRow.jsx     # Single table row
-│   │   └── TransactionModal.jsx   # Add/Edit form modal
-│   └── insights/
-│       ├── InsightCard.jsx        # KPI metric card
-│       └── CategoryRankList.jsx   # Ranked category bars
+│   ├── layout/              # Structural components (Sidebar, Header, Topbar)
+│   ├── common/              # Reusable UI primitives (CustomSelect, ExcelUpload, EmptyState)
+│   ├── dashboard/           # Dashboard page components
+│   ├── echarts/             # ECharts wrapper components (HealthCircles, TrendLineChart, etc.)
+│   └── transactions/        # Transaction page components (Tables, Filters, Modals)
 ├── pages/
-│   ├── Dashboard.jsx        # Overview with 4 cards + 4 charts
-│   ├── Transactions.jsx     # Full transaction list management
-│   └── Insights.jsx         # 6 KPI cards + radar + savings charts
+│   ├── DashboardPage.jsx    # Dashboard view wrapper
+│   ├── Dashboard.jsx        # Dashboard implementation
+│   ├── TransactionsPage.jsx # Transactions view wrapper
+│   └── Transactions.jsx     # Transactions implementation
 ├── App.jsx                  # Router + layout shell
 └── index.css                # Full design system (CSS variables, dark/light)
 ```
@@ -76,17 +64,6 @@ src/
 - **Sort** by date, amount, or category (asc/desc)
 - **Export** visible transactions to CSV or JSON
 - **Admin only**: Add / Edit / Delete transactions via modal form
-
-### Insights
-- Highest spending category
-- Best savings month
-- Overspent months alert
-- Month-over-month income & expense change (%)
-- Savings goal progress bar (target: 30% of income)
-- Monthly savings line chart
-- Spending radar (top 6 categories)
-- Ranked expense category list
-- Ranked income source list
 
 ### Role-Based UI
 | Feature                    | Admin | Viewer |
@@ -153,10 +130,10 @@ Refresh the page — everything is exactly as you left it.
 | React 19          | UI framework                 |
 | Vite              | Build tool / dev server       |
 | react-router-dom  | Client-side routing           |
-| recharts          | Area, Bar, Pie, Line, Radar charts |
+| echarts (echarts-for-react) | Area, Bar, Pie, Line, Radar charts |
 | xlsx (SheetJS)    | Excel/CSV parsing             |
 | date-fns          | Date utilities                |
-| Vanilla CSS       | Styling (no Tailwind/MUI)     |
+| Tailwind CSS v4 + Vanilla CSS | Hybrid styling system         |
 
 ---
 
@@ -169,7 +146,6 @@ Refresh the page — everything is exactly as you left it.
 - [x] Simple filtering (search, category, type, date range)
 - [x] Sorting (date, amount, category)
 - [x] Role-based UI (Admin / Viewer)
-- [x] Insights section (highest category, monthly comparison, etc.)
 - [x] State management (Context + useReducer)
 - [x] Dark mode ✨
 - [x] Data persistence (localStorage) ✨
