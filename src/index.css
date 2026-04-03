@@ -51,7 +51,7 @@
   --color-cat-shopping: #a78bfa;
   --color-cat-bills: #f43f5e;
   --color-cat-healthcare: #34d399;
-  --color-cat-entertainment: #fb923c;
+  --color-cat-entertainment: #883b9b;
   --color-cat-salary: #10b981;
   --color-cat-freelance: #6366f1;
 
@@ -127,7 +127,7 @@
     --color-cat-shopping: #b59dff;
     --color-cat-bills: #ff8899;
     --color-cat-healthcare: #58dca9;
-    --color-cat-entertainment: #ffab63;
+    --color-cat-entertainment: #883b9b;
     --color-cat-salary: #4ade80;
     --color-cat-freelance: #8a94ff;
     --color-health-savings-start: #8da0ff;
@@ -323,7 +323,10 @@
     font-weight: 500;
     outline: none;
     cursor: pointer;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease,
+      background-color 0.2s ease;
   }
 
   .app-select:hover {

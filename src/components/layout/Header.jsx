@@ -51,16 +51,14 @@ const navItems = [
       <svg
         width="16"
         height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        viewBox="0 11 26.75 34.95438766479492"
+        xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
       >
-        <line x1="12" y1="1" x2="12" y2="23" />
-        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+        <path
+          d="M14.40 45L2.10 32.55Q1.75 32.15 1.63 31.80Q1.50 31.45 1.50 31.10Q1.50 30.20 2.13 29.55Q2.75 28.90 3.60 28.90L7.30 28.90Q11.30 28.90 13.40 27.85Q15.50 26.80 16.28 25.15Q17.05 23.50 17.05 21.70Q17.05 21.60 17.05 21.50L1.80 21.50Q1.05 21.50 0.53 20.97Q0 20.45 0 19.70Q0 18.95 0.53 18.40Q1.05 17.85 1.80 17.85L15.85 17.85Q14.90 16.55 12.98 15.60Q11.05 14.65 7.80 14.65L1.80 14.65Q1.05 14.65 0.53 14.12Q0 13.60 0 12.85Q0 12.10 0.53 11.55Q1.05 11 1.80 11L24.90 11Q25.65 11 26.20 11.55Q26.75 12.10 26.75 12.85Q26.75 13.65 26.25 14.15Q25.75 14.65 24.90 14.65L17.95 14.65Q19 15.30 19.75 16.12Q20.50 16.95 20.95 17.85L24.90 17.85Q25.65 17.85 26.20 18.40Q26.75 18.95 26.75 19.70Q26.75 20.50 26.25 21.00Q25.75 21.50 24.90 21.50L21.80 21.50L21.80 21.70Q21.80 24.40 20.60 26.90Q19.40 29.40 16.53 31.07Q13.65 32.75 8.65 33.05L18.20 42.50Q19.05 43.30 18.90 44.13Q18.75 44.95 18.03 45.48Q17.30 46 16.30 45.95Q15.30 45.90 14.40 45Z"
+          fill="currentColor"
+        />
       </svg>
     ),
   },
@@ -184,9 +182,20 @@ export default function Header() {
               className="flex items-center gap-2 sm:gap-3 pl-4 sm:pl-6"
               style={{ borderLeft: '1px solid var(--color-border)' }}
             >
-              <div
-                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-base sm:text-lg"
-                style={{ background: 'var(--color-profile-bg)', color: 'var(--color-profile-fg)' }}
+              <button
+                type="button"
+                onClick={() => setActivePage('developer')}
+                className="w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-bold text-base sm:text-lg transition-colors"
+                style={{
+                  background:
+                    activePage === 'developer'
+                      ? 'var(--color-primary-muted)'
+                      : 'var(--color-profile-bg)',
+                  color:
+                    activePage === 'developer' ? 'var(--color-primary)' : 'var(--color-profile-fg)',
+                }}
+                aria-label="Open developer section"
+                title="Open developer section"
               >
                 {role === 'admin' ? (
                   <svg
@@ -216,7 +225,7 @@ export default function Header() {
                     <circle cx="12" cy="7" r="4" />
                   </svg>
                 )}
-              </div>
+              </button>
               <div className="sm:hidden">
                 <CustomSelect
                   minWidth={120}

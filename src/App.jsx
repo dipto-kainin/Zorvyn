@@ -3,6 +3,7 @@ import Header from './components/layout/Header';
 import DashboardPage from './pages/Dashboard/DashboardPage';
 import TransactionsPage from './pages/Transactions/TransactionsPage';
 import BudgetPage from './pages/budget/BudgetPage';
+import DeveloperPage from './pages/Developer/DeveloperPage';
 
 function AppContent() {
   const { activePage } = useApp();
@@ -18,6 +19,7 @@ function AppContent() {
           {activePage === 'dashboard' && <DashboardPage />}
           {activePage === 'transactions' && <TransactionsPage />}
           {activePage === 'budget' && <BudgetPage />}
+          {activePage === 'developer' && <DeveloperPage />}
         </div>
       </main>
     </div>
